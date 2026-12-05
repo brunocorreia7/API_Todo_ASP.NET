@@ -4,7 +4,7 @@ namespace TodoApi.Services;
 
 public interface ITodoService
 {
-    Task<IEnumerable<TodoResponseDto>> GetAllAsync(bool? isCompleted = null);
+    Task<PagedResult<TodoResponseDto>> GetAllAsync(int page, int pageSize, bool? isCompleted = null);
     Task<TodoResponseDto?> GetByIdAsync(int id);
     Task<TodoResponseDto> CreateAsync(CreateTodoDto dto);
     Task<TodoResponseDto?> UpdateAsync(int id, UpdateTodoDto dto);

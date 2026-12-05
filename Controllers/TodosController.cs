@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using System.ComponentModel.DataAnnotations;
 using TodoApi.DTOs;
 using TodoApi.Services;
 
@@ -11,11 +12,15 @@ namespace TodoApi.Controllers;
 [Produces("application/json")]
 public class TodosController(ITodoService service) : ControllerBase
 {
-    /// <summary>Lista todas as tarefas (filtro opcional por status).</summary>
+    /// <summary>Lista tarefas com paginação e filtro opcional por status.</summary>
     [HttpGet]
-    [ProducesResponseType<IEnumerable<TodoResponseDto>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IEnumerable<TodoResponseDto>>> GetAll([FromQuery] bool? isCompleted)
-        => Ok(await service.GetAllAsync(isCompleted));
+    [ProducesResponseType<PagedResult<TodoResponseDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PagedResult<TodoResponseDto>>> GetAll(
+        [FromQuery, Range(1, 1_000_000)] int page = 1,
+        [FromQuery, Range(1, 100)] int pageSize = 10,
+        [FromQuery] bool? isCompleted = null)
+        => Ok(await service.GetAllAsync(page, pageSize, isCompleted));
 
     /// <summary>Busca uma tarefa pelo ID.</summary>
     [HttpGet("{id:int}")]

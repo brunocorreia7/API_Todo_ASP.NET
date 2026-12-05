@@ -7,15 +7,26 @@ namespace TodoApi.Services;
 
 public class TodoService(AppDbContext db) : ITodoService
 {
-    public async Task<IEnumerable<TodoResponseDto>> GetAllAsync(bool? isCompleted = null)
+    public async Task<PagedResult<TodoResponseDto>> GetAllAsync(int page, int pageSize, bool? isCompleted = null)
     {
         var query = db.Todos.AsNoTracking();
 
         if (isCompleted.HasValue)
             query = query.Where(t => t.IsCompleted == isCompleted.Value);
 
-        var items = await query.OrderByDescending(t => t.Id).ToListAsync();
-        return items.Select(ToDto);
+        var totalCount = await query.CountAsync();
+        var items = await query.OrderByDescending(t => t.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(t => new TodoResponseDto(t.Id, t.Title, t.Description, t.IsCompleted, t.CreatedAt, t.CompletedAt))
+            .ToListAsync();
+
+        return new PagedResult<TodoResponseDto>(
+            items,
+            page,
+            pageSize,
+            totalCount,
+            (int)Math.Ceiling(totalCount / (double)pageSize));
     }
 
     public async Task<TodoResponseDto?> GetByIdAsync(int id)

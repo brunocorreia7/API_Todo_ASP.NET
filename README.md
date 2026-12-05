@@ -95,12 +95,32 @@ Authorization: Bearer <accessToken>
 | Método | Rota | Descrição |
 | --- | --- | --- |
 | `POST` | `/api/auth/login` | Autentica e emite token JWT |
-| `GET` | `/api/todos` | Lista tarefas; aceita `?isCompleted=true` ou `false` |
+| `GET` | `/api/todos` | Lista tarefas com paginação e filtro opcional por status |
 | `GET` | `/api/todos/{id}` | Busca uma tarefa pelo ID |
 | `POST` | `/api/todos` | Cria uma tarefa |
 | `PUT` | `/api/todos/{id}` | Atualiza uma tarefa |
 | `PATCH` | `/api/todos/{id}/toggle` | Alterna o status de conclusão |
 | `DELETE` | `/api/todos/{id}` | Remove uma tarefa |
+
+### Paginação
+
+`GET /api/todos` aceita os parâmetros `page` e `pageSize`. Ambos são opcionais: a página padrão é `1` e o tamanho padrão é `10`. O tamanho máximo é `100` itens por página. O filtro `isCompleted` pode ser combinado com a paginação.
+
+```http
+GET /api/todos?page=2&pageSize=10&isCompleted=false
+```
+
+A resposta inclui os itens da página e os metadados de paginação:
+
+```json
+{
+  "items": [],
+  "page": 2,
+  "pageSize": 10,
+  "totalCount": 24,
+  "totalPages": 3
+}
+```
 
 Exemplo de corpo para criar uma tarefa:
 

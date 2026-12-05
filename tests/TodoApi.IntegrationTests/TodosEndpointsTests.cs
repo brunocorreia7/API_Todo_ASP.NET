@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using TodoApi.DTOs;
 using Xunit;
@@ -57,21 +57,49 @@ public sealed class TodosEndpointsTests : IDisposable
     public async Task GetAll_FiltersByCompletionStatus()
     {
         await _client.PostAsJsonAsync("/api/todos", new { title = "Pendente" });
-        var createResponse = await _client.PostAsJsonAsync("/api/todos", new { title = "Concluída" });
+        var createResponse = await _client.PostAsJsonAsync("/api/todos", new { title = "ConcluÃ­da" });
         var created = await createResponse.Content.ReadFromJsonAsync<TodoResponseDto>();
         Assert.NotNull(created);
 
         await _client.PatchAsync($"/api/todos/{created.Id}/toggle", null);
 
-        var completed = await _client.GetFromJsonAsync<List<TodoResponseDto>>("/api/todos?isCompleted=true");
-        var pending = await _client.GetFromJsonAsync<List<TodoResponseDto>>("/api/todos?isCompleted=false");
+        var completedPage = await _client.GetFromJsonAsync<PagedResult<TodoResponseDto>>("/api/todos?isCompleted=true");
+        var pendingPage = await _client.GetFromJsonAsync<PagedResult<TodoResponseDto>>("/api/todos?isCompleted=false");
 
-        Assert.NotNull(completed);
-        Assert.NotNull(pending);
-        Assert.Single(completed);
-        Assert.Equal("Concluída", completed[0].Title);
-        Assert.Single(pending);
-        Assert.Equal("Pendente", pending[0].Title);
+        Assert.NotNull(completedPage);
+        Assert.NotNull(pendingPage);
+        Assert.Single(completedPage.Items);
+        Assert.Equal("ConcluÃ­da", completedPage.Items[0].Title);
+        Assert.Single(pendingPage.Items);
+        Assert.Equal("Pendente", pendingPage.Items[0].Title);
+    }
+
+    [Fact]
+    public async Task GetAll_ReturnsRequestedPageAndPaginationMetadata()
+    {
+        foreach (var title in new[] { "Primeira", "Segunda", "Terceira" })
+            await _client.PostAsJsonAsync("/api/todos", new { title });
+
+        var firstPage = await _client.GetFromJsonAsync<PagedResult<TodoResponseDto>>("/api/todos?page=1&pageSize=2");
+        var secondPage = await _client.GetFromJsonAsync<PagedResult<TodoResponseDto>>("/api/todos?page=2&pageSize=2");
+
+        Assert.NotNull(firstPage);
+        Assert.NotNull(secondPage);
+        Assert.Equal(1, firstPage.Page);
+        Assert.Equal(2, firstPage.PageSize);
+        Assert.Equal(3, firstPage.TotalCount);
+        Assert.Equal(2, firstPage.TotalPages);
+        Assert.Equal(new[] { "Terceira", "Segunda" }, firstPage.Items.Select(todo => todo.Title));
+        Assert.Single(secondPage.Items);
+        Assert.Equal("Primeira", secondPage.Items[0].Title);
+    }
+
+    [Fact]
+    public async Task GetAll_RejectsPageSizeAboveMaximum()
+    {
+        var response = await _client.GetAsync("/api/todos?pageSize=101");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
