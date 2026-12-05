@@ -12,7 +12,7 @@ public sealed class TodosEndpointsTests : IDisposable
 
     public TodosEndpointsTests()
     {
-        _client = _factory.CreateClient();
+        _client = _factory.CreateAuthenticatedClient();
     }
 
     [Fact]

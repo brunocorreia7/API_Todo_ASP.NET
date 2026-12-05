@@ -1,66 +1,83 @@
 # TodoApi
 
-API REST para cadastro e gerenciamento de tarefas, desenvolvida com ASP.NET Core 10, Entity Framework Core e SQLite.
+API REST para gerenciamento de tarefas, construída com ASP.NET Core 10, Entity Framework Core e SQLite. Os endpoints de tarefas exigem autenticação JWT. O projeto inclui migrations do Entity Framework e testes de integração.
+
+## Recursos
+
+- Criar, consultar, atualizar, concluir e excluir tarefas.
+- Filtrar tarefas por status de conclusão.
+- Autenticação por token JWT com validade de 30 minutos.
+- Swagger disponível somente no ambiente de desenvolvimento.
+- Persistência com SQLite e migrations aplicadas na inicialização.
 
 ## Requisitos
 
 - .NET SDK 10
-- Ferramenta `dotnet-ef` para criar e gerenciar migrations
+- (Opcional) `dotnet-ef` para criar migrations
 
-Instale a ferramenta do EF Core globalmente, se ainda não estiver instalada:
+## Configuração
 
-```bash
-dotnet tool install --global dotnet-ef
+A aplicação lê a configuração de autenticação pelas variáveis de ambiente do ASP.NET Core. Não armazene esses valores em `appsettings.json` nem os envie ao GitHub.
+
+PowerShell:
+
+```powershell
+$env:Auth__Username = "admin"
+$env:Auth__Password = "uma-senha-forte-e-exclusiva"
+$env:Jwt__Key = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+$env:Jwt__Issuer = "TodoApi"
+$env:Jwt__Audience = "TodoApiClient"
 ```
 
-## Executar
+Defina essas variáveis no ambiente do processo que executa a aplicação. Gere uma chave longa, aleatória e exclusiva por ambiente. A API recusa iniciar se as credenciais ou a chave JWT estiverem ausentes; a chave precisa ter ao menos 32 bytes. Em produção, configure os valores no gerenciador de segredos da plataforma de hospedagem.
 
-Na pasta do projeto:
+Opcionalmente, substitua a conexão local do SQLite com `ConnectionStrings__Default`. Por padrão, o banco `todo.db` é criado no diretório de execução e é ignorado pelo Git.
 
-```bash
+## Executar localmente
+
+Depois de definir as variáveis acima:
+
+```powershell
 dotnet run
 ```
 
-O SQLite cria o arquivo `todo.db` na pasta de execução. Ao iniciar, a aplicação aplica automaticamente as migrations pendentes. A documentação Swagger fica disponível na raiz da URL informada pelo `dotnet run`.
+No ambiente `Development`, a interface Swagger fica na raiz da URL exibida pela aplicação. O Swagger e o documento OpenAPI não são habilitados em outros ambientes.
 
-## Banco de dados e migrations
+## Autenticação
 
-O Entity Framework Core é o ORM usado pelo projeto: `AppDbContext` mapeia as entidades para o SQLite, e `TodoService` consulta e persiste os dados usando LINQ e `SaveChangesAsync`.
+Obtenha um token usando a conta configurada:
 
-Para criar uma migration depois de alterar o modelo:
+```http
+POST /api/auth/login
+Content-Type: application/json
 
-```bash
-dotnet ef migrations add NomeDaMigration
+{
+  "username": "admin",
+  "password": "uma-senha-forte-e-exclusiva"
+}
 ```
 
-Para aplicar as migrations manualmente:
+A resposta contém `accessToken`, `tokenType` (`Bearer`) e `expiresIn` em segundos. Envie o token nas chamadas aos endpoints de tarefas:
 
-```bash
-dotnet ef database update
+```http
+Authorization: Bearer <accessToken>
 ```
 
-As migrations ficam no diretório `Migrations`. A migration inicial deste projeto cria a tabela de tarefas.
-
-> Se você tiver um `todo.db` antigo criado com `EnsureCreated()`, faça backup antes de executar a versão com migrations. `EnsureCreated()` não registra o histórico de migrations; o banco legado precisa ser recriado ou ter seu estado migrado/registrado manualmente antes de aplicar a migration inicial.
-
-A connection string padrão está em `appsettings.json`:
-
-```json
-"Default": "Data Source=todo.db"
-```
+Credenciais inválidas retornam `401 Unauthorized`. As rotas `/api/todos` exigem token válido. O endpoint de login é público para que clientes possam obter o token.
 
 ## Endpoints
 
-| Método | Rota | Descrição |
-| --- | --- | --- |
-| `GET` | `/api/todos` | Lista tarefas; aceita `?isCompleted=true` ou `?isCompleted=false` |
-| `GET` | `/api/todos/{id}` | Busca uma tarefa |
-| `POST` | `/api/todos` | Cria uma tarefa |
-| `PUT` | `/api/todos/{id}` | Atualiza título, descrição e status |
-| `PATCH` | `/api/todos/{id}/toggle` | Alterna o status de conclusão |
-| `DELETE` | `/api/todos/{id}` | Remove uma tarefa |
+| Método | Rota | Descrição | Acesso |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/login` | Emite um token JWT | Público |
+| `GET` | `/api/todos` | Lista tarefas; aceita `?isCompleted=true` ou `false` | JWT |
+| `GET` | `/api/todos/{id}` | Busca uma tarefa | JWT |
+| `POST` | `/api/todos` | Cria uma tarefa | JWT |
+| `PUT` | `/api/todos/{id}` | Atualiza uma tarefa | JWT |
+| `PATCH` | `/api/todos/{id}/toggle` | Alterna o status de conclusão | JWT |
+| `DELETE` | `/api/todos/{id}` | Remove uma tarefa | JWT |
 
-Exemplo de criação:
+Exemplo de corpo para criar uma tarefa:
 
 ```json
 {
@@ -68,3 +85,32 @@ Exemplo de criação:
   "description": "Revisar migrations"
 }
 ```
+
+## Banco de dados e migrations
+
+O Entity Framework Core mapeia as entidades e aplica migrations pendentes na inicialização. Para criar uma migration após alterar o modelo:
+
+```powershell
+dotnet tool install --global dotnet-ef
+dotnet ef migrations add NomeDaMigration
+```
+
+Para atualizar o banco manualmente:
+
+```powershell
+dotnet ef database update
+```
+
+Se existir um banco antigo criado com `EnsureCreated()`, faça backup antes de usar migrations. `EnsureCreated()` não registra o histórico de migrations; esse banco deve ser recriado ou migrado manualmente.
+
+## Testes
+
+Execute os testes de integração com:
+
+```powershell
+dotnet test
+```
+
+## Publicação
+
+Configure as variáveis `Auth__Username`, `Auth__Password`, `Jwt__Key`, `Jwt__Issuer` e `Jwt__Audience` no ambiente de produção. Use HTTPS no serviço de hospedagem e restrinja o acesso às credenciais e aos dados persistidos. O Swagger fica desativado quando `ASPNETCORE_ENVIRONMENT` não é `Development`.
