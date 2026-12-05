@@ -1,51 +1,73 @@
+<div align="center">
+
 # TodoApi
 
-API REST para gerenciamento de tarefas, construída com ASP.NET Core 10, Entity Framework Core e SQLite. Os endpoints de tarefas exigem autenticação JWT. O projeto inclui migrations do Entity Framework e testes de integração.
+### API REST para gerenciamento de tarefas
 
-## Recursos
+Autenticação JWT · ASP.NET Core 10 · Entity Framework Core · SQLite
 
-- Criar, consultar, atualizar, concluir e excluir tarefas.
-- Filtrar tarefas por status de conclusão.
-- Autenticação por token JWT com validade de 30 minutos.
-- Swagger disponível somente no ambiente de desenvolvimento.
-- Persistência com SQLite e migrations aplicadas na inicialização.
+[![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![ASP.NET Core](https://img.shields.io/badge/ASP.NET_Core-Web_API-512BD4?logo=dotnet&logoColor=white)](https://learn.microsoft.com/aspnet/core/)
+[![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![License](https://img.shields.io/badge/License-Not%20specified-lightgrey)](#licença)
 
-## Requisitos
+</div>
 
-- .NET SDK 10
-- (Opcional) `dotnet-ef` para criar migrations
+Uma API leve para criar e organizar tarefas. As rotas de tarefas são protegidas por tokens JWT; a documentação Swagger fica disponível apenas durante o desenvolvimento.
 
-## Configuração
+## ✨ Funcionalidades
 
-A aplicação lê a configuração de autenticação pelas variáveis de ambiente do ASP.NET Core. Não armazene esses valores em `appsettings.json` nem os envie ao GitHub.
+- Operações para criar, consultar, atualizar e remover tarefas.
+- Filtro por tarefas concluídas ou pendentes.
+- Autenticação JWT com tokens de acesso de 30 minutos.
+- Persistência SQLite com migrations do Entity Framework Core.
+- Swagger habilitado somente no ambiente `Development`.
 
-PowerShell:
+## 🧰 Tecnologias
+
+| Tecnologia | Uso |
+| --- | --- |
+| ASP.NET Core 10 | Framework da API |
+| Entity Framework Core | Acesso a dados e migrations |
+| SQLite | Banco de dados local |
+| JWT Bearer | Autenticação das rotas privadas |
+| xUnit | Testes de integração |
+
+## 🚀 Começando
+
+### Requisitos
+
+- [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0)
+- PowerShell (os exemplos de configuração abaixo usam PowerShell)
+
+### Configurar autenticação
+
+Defina credenciais locais e gere uma chave de assinatura aleatória. Esses valores ficam no ambiente do processo e não devem ser adicionados ao repositório:
 
 ```powershell
 $env:Auth__Username = "admin"
-$env:Auth__Password = "uma-senha-forte-e-exclusiva"
+$env:Auth__Password = Read-Host "Digite uma senha forte"
 $env:Jwt__Key = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
 $env:Jwt__Issuer = "TodoApi"
 $env:Jwt__Audience = "TodoApiClient"
+$env:ASPNETCORE_ENVIRONMENT = "Development"
 ```
 
-Defina essas variáveis no ambiente do processo que executa a aplicação. Gere uma chave longa, aleatória e exclusiva por ambiente. A API recusa iniciar se as credenciais ou a chave JWT estiverem ausentes; a chave precisa ter ao menos 32 bytes. Em produção, configure os valores no gerenciador de segredos da plataforma de hospedagem.
+A chave JWT deve ter pelo menos 32 bytes. Gere uma chave diferente para cada ambiente. A aplicação não inicia se as credenciais ou as configurações JWT estiverem ausentes.
 
-Opcionalmente, substitua a conexão local do SQLite com `ConnectionStrings__Default`. Por padrão, o banco `todo.db` é criado no diretório de execução e é ignorado pelo Git.
+### Executar
 
-## Executar localmente
-
-Depois de definir as variáveis acima:
+Na pasta do projeto:
 
 ```powershell
 dotnet run
 ```
 
-No ambiente `Development`, a interface Swagger fica na raiz da URL exibida pela aplicação. O Swagger e o documento OpenAPI não são habilitados em outros ambientes.
+O SQLite cria `todo.db` no diretório de execução e aplica migrations pendentes ao iniciar. Com `ASPNETCORE_ENVIRONMENT=Development`, o Swagger fica disponível na raiz da URL local exibida pelo `dotnet run`.
 
-## Autenticação
+## 🔐 Autenticação
 
-Obtenha um token usando a conta configurada:
+Obtenha um token com as credenciais configuradas:
 
 ```http
 POST /api/auth/login
@@ -53,29 +75,32 @@ Content-Type: application/json
 
 {
   "username": "admin",
-  "password": "uma-senha-forte-e-exclusiva"
+  "password": "sua-senha"
 }
 ```
 
-A resposta contém `accessToken`, `tokenType` (`Bearer`) e `expiresIn` em segundos. Envie o token nas chamadas aos endpoints de tarefas:
+A resposta inclui `accessToken`, `tokenType` (`Bearer`) e `expiresIn` em segundos. Envie o token no cabeçalho `Authorization` para acessar as rotas de tarefas:
 
 ```http
 Authorization: Bearer <accessToken>
 ```
 
-Credenciais inválidas retornam `401 Unauthorized`. As rotas `/api/todos` exigem token válido. O endpoint de login é público para que clientes possam obter o token.
+| Rota | Acesso |
+| --- | --- |
+| `POST /api/auth/login` | Público; emite um token |
+| `/api/todos` e rotas relacionadas | Requer token JWT válido |
 
-## Endpoints
+## 📚 Endpoints
 
-| Método | Rota | Descrição | Acesso |
-| --- | --- | --- | --- |
-| `POST` | `/api/auth/login` | Emite um token JWT | Público |
-| `GET` | `/api/todos` | Lista tarefas; aceita `?isCompleted=true` ou `false` | JWT |
-| `GET` | `/api/todos/{id}` | Busca uma tarefa | JWT |
-| `POST` | `/api/todos` | Cria uma tarefa | JWT |
-| `PUT` | `/api/todos/{id}` | Atualiza uma tarefa | JWT |
-| `PATCH` | `/api/todos/{id}/toggle` | Alterna o status de conclusão | JWT |
-| `DELETE` | `/api/todos/{id}` | Remove uma tarefa | JWT |
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `POST` | `/api/auth/login` | Autentica e emite token JWT |
+| `GET` | `/api/todos` | Lista tarefas; aceita `?isCompleted=true` ou `false` |
+| `GET` | `/api/todos/{id}` | Busca uma tarefa pelo ID |
+| `POST` | `/api/todos` | Cria uma tarefa |
+| `PUT` | `/api/todos/{id}` | Atualiza uma tarefa |
+| `PATCH` | `/api/todos/{id}/toggle` | Alterna o status de conclusão |
+| `DELETE` | `/api/todos/{id}` | Remove uma tarefa |
 
 Exemplo de corpo para criar uma tarefa:
 
@@ -86,24 +111,26 @@ Exemplo de corpo para criar uma tarefa:
 }
 ```
 
-## Banco de dados e migrations
+## 🗃️ Banco de dados e migrations
 
-O Entity Framework Core mapeia as entidades e aplica migrations pendentes na inicialização. Para criar uma migration após alterar o modelo:
+O banco padrão é `todo.db`, ignorado pelo Git. Para usar outra conexão, defina `ConnectionStrings__Default` no ambiente.
+
+Para criar uma migration após alterar o modelo:
 
 ```powershell
 dotnet tool install --global dotnet-ef
 dotnet ef migrations add NomeDaMigration
 ```
 
-Para atualizar o banco manualmente:
+Para aplicar migrations manualmente:
 
 ```powershell
 dotnet ef database update
 ```
 
-Se existir um banco antigo criado com `EnsureCreated()`, faça backup antes de usar migrations. `EnsureCreated()` não registra o histórico de migrations; esse banco deve ser recriado ou migrado manualmente.
+> **Atenção:** bancos antigos criados com `EnsureCreated()` não registram o histórico de migrations. Faça backup e recrie ou migre manualmente esse banco antes de usar a migration inicial.
 
-## Testes
+## 🧪 Testes
 
 Execute os testes de integração com:
 
@@ -111,6 +138,10 @@ Execute os testes de integração com:
 dotnet test
 ```
 
-## Publicação
+## 🔒 Configuração de produção
 
-Configure as variáveis `Auth__Username`, `Auth__Password`, `Jwt__Key`, `Jwt__Issuer` e `Jwt__Audience` no ambiente de produção. Use HTTPS no serviço de hospedagem e restrinja o acesso às credenciais e aos dados persistidos. O Swagger fica desativado quando `ASPNETCORE_ENVIRONMENT` não é `Development`.
+Configure `Auth__Username`, `Auth__Password`, `Jwt__Key`, `Jwt__Issuer` e `Jwt__Audience` como variáveis seguras no ambiente de hospedagem. Use HTTPS e mantenha o Swagger desabilitado fora de `Development`.
+
+## 📄 Licença
+
+Este projeto ainda não declara uma licença. Adicione um arquivo `LICENSE` antes de indicar os termos de reutilização do código.
