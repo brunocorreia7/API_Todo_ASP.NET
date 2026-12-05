@@ -1,0 +1,23 @@
+services:
+  todoapi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: todoapi
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__Default: "Data Source=/app/data/todo.db"
+      Auth__Username: ${AUTH_USERNAME:?Configure AUTH_USERNAME in .env}
+      Auth__Password: ${AUTH_PASSWORD:?Configure AUTH_PASSWORD in .env}
+      Jwt__Key: ${JWT_KEY:?Configure JWT_KEY in .env}
+      Jwt__Issuer: ${JWT_ISSUER:?Configure JWT_ISSUER in .env}
+      Jwt__Audience: ${JWT_AUDIENCE:?Configure JWT_AUDIENCE in .env}
+    ports:
+      - "8080:8080"
+    volumes:
+      - todo-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  todo-data:

@@ -1,0 +1,10 @@
+.git/
+.vs/
+**/bin/
+**/obj/
+tests/
+.env
+.env.*
+*.db
+*.db-shm
+*.db-wal

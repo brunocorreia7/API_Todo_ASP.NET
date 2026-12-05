@@ -65,6 +65,37 @@ dotnet run
 
 O SQLite cria `todo.db` no diretório de execução e aplica migrations pendentes ao iniciar. Com `ASPNETCORE_ENVIRONMENT=Development`, o Swagger fica disponível na raiz da URL local exibida pelo `dotnet run`.
 
+## 🐳 Executar com Docker
+
+Requer [Docker Desktop](https://www.docker.com/products/docker-desktop/) ou Docker Engine com Compose. Copie o modelo de variáveis para um arquivo local, que é ignorado pelo Git:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Edite `.env` e substitua `AUTH_PASSWORD` por uma senha forte e exclusiva. Gere uma chave JWT aleatória no PowerShell com:
+
+```powershell
+[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+```
+
+Use o resultado como `JWT_KEY` no `.env`. Depois, crie e inicie o contêiner:
+
+```powershell
+docker compose up --build -d
+```
+
+A API fica disponível em `http://localhost:8080`. O SQLite é armazenado no volume Docker `todo-data`, então os dados permanecem após recriar o contêiner. O Swagger permanece desabilitado porque o Compose inicia a aplicação no ambiente `Production`.
+
+Para acompanhar os logs e parar o serviço:
+
+```powershell
+docker compose logs -f todoapi
+docker compose down
+```
+
+O comando `docker compose down -v` também remove o volume e apaga o banco persistido.
+
 ## 🔐 Autenticação
 
 Obtenha um token com as credenciais configuradas:
