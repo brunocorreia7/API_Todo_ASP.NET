@@ -193,6 +193,4 @@ dotnet test
 
 Configure `Auth__Username`, `Auth__Password`, `Jwt__Key`, `Jwt__Issuer` e `Jwt__Audience` como variáveis seguras no ambiente de hospedagem. Use HTTPS e mantenha o Swagger desabilitado fora de `Development`.
 
-## 📄 Licença
 
-Este projeto ainda não declara uma licença. Adicione um arquivo `LICENSE` antes de indicar os termos de reutilização do código.
